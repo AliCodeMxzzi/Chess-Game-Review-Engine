@@ -2,6 +2,8 @@
 
 A free chess game review that runs entirely in your browser. Paste a game from chess.com, Lichess or anywhere else, and Stockfish 19 grades every move, explains what went wrong and shows what you should have played. There is no account, server or API key, and your games are analyzed on your own computer.
 
+**[Try the live demo](https://alicodemxzzi.github.io/Chess-Game-Review-Engine/chess-game-review.html)**
+
 ![Reviewing Paul Morphy's Opera Game](docs/screenshot.jpg)
 
 *Morphy's Opera Game (1858): the app marks his queen sacrifice 16.Qb8+ as brilliant.*
@@ -18,7 +20,7 @@ A free chess game review that runs entirely in your browser. Paste a game from c
 
 ## Run it
 
-There is nothing to install or build, but the page has to be served over HTTP rather than opened as a file. With Python installed, run this in the project folder:
+The quickest way is the [live demo](https://alicodemxzzi.github.io/Chess-Game-Review-Engine/chess-game-review.html). To run your own copy, there is nothing to install or build, but the page has to be served over HTTP rather than opened as a file. With Python installed, run this in the project folder:
 
 ```bash
 python -m http.server 8080
