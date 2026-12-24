@@ -1,0 +1,136 @@
+<!-- Serve with: python -m http.server 8080  then open http://localhost:8080/chess-game-review.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Review</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=general-sans@500&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css" rel="stylesheet">
+  <link href="chess-game-review.css" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <h1>♟ Game Review</h1>
+    <div class="header-actions">
+      <button class="btn" id="togglePgnBtn">Import Game</button>
+      <button class="btn" id="helpBtn" title="How to import a game">?</button>
+    </div>
+  </header>
+
+  <div class="pgn-panel open" id="pgnPanel">
+    <p class="pgn-hint">Paste a PGN from chess.com (<strong>Share → Copy PGN</strong>), Lichess, or any source.</p>
+    <textarea id="pgnInput" spellcheck="false">[Event "IBM Man-Machine, New York USA"]
+[Site "New York, NY USA"]
+[Date "1997.05.11"]
+[Round "6"]
+[White "Deep Blue"]
+[Black "Kasparov, G"]
+[Result "1-0"]
+[WhiteElo "?"]
+[BlackElo "2785"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Ng5 Ngf6 6. Bd3 e6 7. N1f3 h6
+8. Nxe6 Qe7 9. O-O fxe6 10. Bg6+ Kd8 11. Bf4 b5 12. a4 Bb7 13. Re1 Nd5
+14. Bg3 Kc8 15. axb5 cxb5 16. Qd3 Bc6 17. Bf5 exf5 18. Rxe7 Bxe7 19. c4 1-0</textarea>
+    <div class="pgn-meta" id="pgnMeta"></div>
+    <div class="pgn-actions">
+      <button class="btn btn-primary" id="analyzeBtn">Analyze Game</button>
+      <button class="btn btn-danger" id="stopBtn" style="display:none">Stop Analysis</button>
+      <div class="progress-wrap" id="progressWrap" style="display:none">
+        <div class="progress-text" id="progressText">Analyzing…</div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+    </div>
+    <div class="error-msg" id="pgnError"></div>
+  </div>
+
+  <div class="mobile-tabs" id="mobileTabs">
+    <button class="active" data-tab="summary">Summary</button>
+    <button data-tab="moves">Moves</button>
+    <button data-tab="graph">Graph</button>
+    <button data-tab="detail">Detail</button>
+  </div>
+
+  <div class="main-layout">
+    <section class="board-section">
+      <div class="board-row">
+        <div class="eval-bar-wrap">
+          <div class="eval-bar" id="evalBar">
+            <div class="eval-bar-black" id="evalBarBlack" style="height:50%"></div>
+            <div class="eval-bar-white" id="evalBarWhite" style="height:50%"></div>
+          </div>
+          <div class="eval-label" id="evalLabel">0.0</div>
+        </div>
+        <div class="board-container" id="boardContainer">
+          <div id="board"></div>
+          <svg class="arrow-overlay" id="arrowOverlay"></svg>
+          <div class="board-glyph-overlay" id="boardGlyphOverlay"></div>
+        </div>
+      </div>
+      <div class="board-controls">
+        <button class="btn" id="prevBtn">← Prev</button>
+        <button class="btn" id="nextBtn">Next →</button>
+        <button class="btn" id="prevKeyBtn" title="Previous key move">⬤ Key</button>
+        <button class="btn" id="nextKeyBtn" title="Next key move">Key ⬤</button>
+        <button class="btn" id="flipBtn">Flip</button>
+        <div class="move-info" id="moveInfo"><span class="placeholder-text">Load a game to begin</span></div>
+      </div>
+    </section>
+
+    <aside class="analysis-panel">
+      <div class="graph-section panel-graph mobile-panel active" data-panel="summary graph">
+        <h3>Evaluation</h3>
+        <canvas id="evalGraph"></canvas>
+      </div>
+
+      <div class="accuracy-header" id="accuracyHeader">
+        <div class="accuracy-row">
+          <span class="name" id="whiteName">White</span>
+          <span class="pct" id="whiteAccuracy">—</span>
+        </div>
+        <div class="accuracy-row">
+          <span class="name" id="blackName">Black</span>
+          <span class="pct" id="blackAccuracy">—</span>
+        </div>
+      </div>
+
+      <div class="mobile-panel active" data-panel="summary">
+        <div class="panel-section desktop-only-section" id="summaryPanel">
+          <h3>Classification</h3>
+          <div id="whiteQualityChips" class="quality-chips"></div>
+          <div style="height:0.5rem"></div>
+          <div id="blackQualityChips" class="quality-chips"></div>
+          <div class="summary-stats" id="summaryStats" style="margin-top:0.75rem"></div>
+          <h3 style="margin-top:1rem">Key Moments</h3>
+          <div id="criticalMoments"><p class="placeholder-text">Analyze a game to see key moments</p></div>
+        </div>
+      </div>
+
+      <div class="mobile-panel" data-panel="moves">
+        <div class="panel-section move-list-header">
+          <h3>Move List</h3>
+          <p class="move-list-legend">
+            <span class="move-glyph move-glyph-best" style="background:var(--best)">★</span> Best
+            <span class="move-glyph move-glyph-brilliant" style="background:var(--brilliant)">!!</span> Brilliant
+            <span class="move-glyph move-glyph-blunder" style="background:var(--blunder)">??</span> Blunder
+          </p>
+        </div>
+        <div class="move-list-wrap">
+          <div class="move-list" id="moveList"><p class="placeholder-text" style="padding:1rem">No moves loaded</p></div>
+        </div>
+      </div>
+
+      <div class="mobile-panel" data-panel="detail">
+        <div class="detail-panel" id="detailPanel">
+          <p class="placeholder-text">Select a move to see coach feedback</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+  <script type="module" src="chess-game-review.js"></script>
+</body>
+</html>
